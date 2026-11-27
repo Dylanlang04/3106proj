@@ -1,0 +1,8 @@
+*.zip
+__pycache__/
+*.pyc
+.venv/
+data/
+nhl_api_cache/
+rebuilt/
+
