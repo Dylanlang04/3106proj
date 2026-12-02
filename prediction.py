@@ -108,7 +108,7 @@ def custom_features(history, audit, home, away, game_date):
 	if game_date.month not in [9,10,11,12,1,2,3,4]:
 		raise ValueError("limited to regular season")
 	pred_season = game_date.year
-	if game_date.month >= 9:
+	if game_date.month < 9:
 		pred_season -= 1
 	if pred_season != season:
 		raise ValueError("no current season history for date")
