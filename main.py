@@ -1,6 +1,8 @@
 import csv
 import json
 from pathlib import Path
+from evaluation import run_baseline, walk_forward
+from prediction import predict_matchup
 
 BASE = Path(__file__).resolve().parent
 DATA_DIR = BASE / "rebuilt"
@@ -114,11 +116,11 @@ def main():
 		elif choice == "2":
 			preview_games()
 		elif choice == "3":
-			print("not imp")
+			run_baseline()
 		elif choice == "4":
-			print("not imp")
+			walk_forward()
 		elif choice == "5":
-			print("not imp")
+			predict_matchup()
 		elif choice == "0":
 			print("Goodbye.")
 			break

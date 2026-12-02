@@ -3,6 +3,7 @@ import json
 import time
 import pandas as pd
 import requests
+from elo import add_elo
 
 BASE = Path(__file__).resolve().parent
 RAW_FILE = BASE / 'data' / 'raw' / 'all_teams.csv'
@@ -24,7 +25,7 @@ METRICS = {
 def load_data():
 	data = pd.read_csv(RAW_FILE, low_memory=False, dtype={"gameId": str})
 	data = data[data["season"].isin(SEASONS)]
-	data = data[data["gameId"].str[4:6] == "02"]
+	data = data[data["gameId"].str[4:6] == "02"] # regular season
 	data = data[data["situation"].isin(METRICS)].copy()
 	data["date"] = pd.to_datetime(data["gameDate"], format="%Y%m%d")
 	data["home_or_away"] = data["home_or_away"].str.upper()
@@ -42,11 +43,11 @@ def combine_situations(data):
 		for metric in metrics:
 			name = situation + '_' + metric
 			rows = rows.rename(columns={metric: name})
-			rows[name] = pd.to_numeric(rows[name])
+			rows[name] = pd.to_numeric(rows[name])#
 			stats.append(name)
 		teams = teams.merge(rows, on=keys, how='outer', validate='one_to_one')
 	if teams.isna().any().any():
-		raise ValueError("Ruh roh, missing game")
+		raise ValueError("Ruh roh, missing game/stat")
 	teams = teams.sort_values(["date", "gameId", "team"]).reset_index(drop=True)
 	return teams, stats
 
@@ -58,7 +59,7 @@ def pair_games(teams):
 	games = home.merge(away, on="gameId", suffixes=("_home", "_away"), validate="one_to_one")
 
 	if len(games) * 2 != len (teams):
-		raise ValueError("ruh roh, missing team")
+		raise ValueError("ruh roh, missing team game")
 
 	checks = [("team_home", "opposingTeam_away"), ("team_away", "opposingTeam_home"), ("date_home", "date_away"), ("season_home", "season_away"), ("all_goalsFor_home", "all_goalsAgainst_away"), ("all_goalsFor_away", "all_goalsAgainst_home")]
 
@@ -115,17 +116,32 @@ def previous_average(values):
 	previous = values.shift(1)
 	return previous.rolling(WINDOW, min_periods=MIN_GAMES).mean()
 
+def previous_five(values):
+	return values.shift(1).rolling(5, min_periods=MIN_GAMES).mean()
+def season_average(values):
+	return values.shift(1).expanding(min_periods=MIN_GAMES).mean()
+
 def add_history(teams, audit, stats):
 	winners = audit.set_index("gameId")["home_win"]
 	teams["game_home_win"] = teams["gameId"].map(winners)
 	teams["win"] = teams["game_home_win"]
-	away = teams["home_or_away"] == "AWAY"
-	teams.loc[away, "win"] = 1 - teams.loc[away, "game_home_win"]
+	away_mask = teams["home_or_away"] == "AWAY"#010110
+	teams.loc[away_mask, "win"] = 1 - teams.loc[away_mask, "game_home_win"]
 	groups = teams.groupby(["season", "team"])
 	teams["prior_games"] = groups.cumcount()
+
+	historical = {}
+
 	for stat in stats + ["win"]:
-		teams["prior10_" + stat] = groups[stat].transform(previous_average)
+		historical["prior10_" + stat] = groups[stat].transform(previous_average)
+		historical["prior5_" + stat] = groups[stat].transform(previous_five)
+		historical["season_" + stat] = groups[stat].transform(season_average)
+	teams = pd.concat([teams, pd.DataFrame(historical)], axis=1)
+	teams["rest_days"] = (groups["date"].diff().dt.days-1).clip(lower=0)
+	teams["back_to_back"] = (teams["rest_days"] == 0).astype(int)
+	teams = add_elo(teams, audit)
 	return teams
+
 
 
 
@@ -141,13 +157,26 @@ def build_features(teams, stats):
 	output["home_prior_games"] = games["prior_games_home"]
 	output["away_prior_games"] = games["prior_games_away"]
 
-	for stat in stats + ["win"]:
-		name = stat
-		if stat == "win":
-			name = "winRate"
-		output["home_" + name] = games["prior10_" + stat + "_home"]
-		output["away_" + name] = games["prior10_" + stat + "_away"]
-		output["diff_" + name] = output["home_" + name] - output["away_" + name]
+	columns = {}
+	for window in ["prior10", "prior5", "season"]:
+		for stat in stats + ["win"]:
+			name = stat
+			if stat == "win":
+				name = "winRate"
+			if window != "prior10":
+				name = window + "_" + name #This is unneccesary. if removing stat_features.py. naive_bayes.py and pred.py needs updated.
+			home = games[window + "_" + stat + "_home"]
+			away = games[window + "_" + stat + "_away"]
+			columns["home_" + name] = home
+			columns["away_" + name] = away
+			columns["diff_" + name] = home-away
+
+	for stat in ["elo", "rest_days", "back_to_back"]:
+		columns["home_" + stat] = games[stat + "_home"]
+		columns["away_" + stat] = games[stat + "_away"]
+		columns["diff_" + stat] = columns["home_" + stat] - columns["away_" + stat]	
+
+	output = pd.concat([output, pd.DataFrame(columns)], axis=1)
 	excluded = output[output.isna().any(axis=1)]
 	excluded = excluded.iloc[:, :8]
 	output = output.dropna().copy()
@@ -167,6 +196,7 @@ def main():
 	teams = add_history(teams, audit, stats)
 	features, excluded = build_features(teams, stats)
 
+
 	teams.to_csv(OUTPUT / "team_games_rebuilt.csv", index=False)
 	audit.to_csv(OUTPUT / "outcome_audit.csv", index=False)
 	features.to_csv(OUTPUT / "pregame_features_rebuilt.csv", index=False)
@@ -182,6 +212,7 @@ def main():
 		"excluded_insufficient_history": len(excluded),
 		"splits": features["split"].value_counts().to_dict(),
 		"rolling_window": WINDOW,
+		"additional_windows": [5, "season-to-date"],
 		"minimum_history": MIN_GAMES,
 		"source": "MoneyPuck, NHL API"
 	}
