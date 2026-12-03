@@ -15,8 +15,14 @@ MIN_GAMES = 5
 
 
 METRICS = {
-	"all" : ["goalsFor", "goalsAgainst", "xGoalsFor", "xGoalsAgainst", "shotsOnGoalFor", "shotsOnGoalAgainst", "shotAttemptsFor", "shotAttemptsAgainst"],
-	"5on5": ["xGoalsFor", "xGoalsAgainst", "shotAttemptsFor", "shotAttemptsAgainst", "highDangerShotsFor", "highDangerShotsAgainst"],
+	"all" : [
+		"goalsFor", "goalsAgainst", "xGoalsFor", "xGoalsAgainst", "shotsOnGoalFor", "shotsOnGoalAgainst", "shotAttemptsFor", "shotAttemptsAgainst",
+		
+	],
+	"5on5": ["xGoalsFor", "xGoalsAgainst", "shotAttemptsFor", "shotAttemptsAgainst", "highDangerShotsFor", "highDangerShotsAgainst",
+	        #style related
+			"iceTime", "unblockedShotAttemptsFor", "unblockedShotAttemptsAgainst", "reboundsFor", "reboundsAgainst", "hitsFor", "hitsAgainst", "takeawaysFor", "dZoneGiveawaysFor"
+	],
 	"5on4": ["xGoalsFor", "goalsFor", "shotsOnGoalFor", "iceTime"],
 	"4on5": ["xGoalsAgainst", "goalsAgainst", "shotsOnGoalAgainst", "iceTime"],
 }
@@ -191,6 +197,12 @@ def main():
 	CACHE.mkdir(exist_ok=True)
 	data = load_data()
 	teams, stats = combine_situations(data)
+	print("5on5 METRICS:", METRICS["5on5"])
+
+	print("\nProcessed statistics:")
+	for stat in stats:
+		if stat.startswith("5on5_"):
+			print(stat)
 	games = pair_games(teams)
 	audit = find_winners(games)
 	teams = add_history(teams, audit, stats)
