@@ -1,8 +1,8 @@
 from pathlib import Path
+
 import numpy as np
 import pandas as pd
-#this is unused atm and setaside
-BASE = Path(__file__).resolve().parent
+BASE = Path(__file__).resolve().parent.parent
 FEATURES = BASE / "rebuilt" / "pregame_features_rebuilt.csv"
 
 
@@ -25,8 +25,8 @@ def train(X, Y):
 	model = {}
 	for outcome in [0,1]:
 		games = X[Y == outcome]
-		probability = len(games) / len(X)
-		mean = games.mean(axis=0)
+		probability = len(games) / len(X) #formula 11
+		mean = games.mean(axis=0) #formula 1
 		variance = games.var(axis=0)
 
 		variance = np.maximum(variance, 1e-9)
@@ -40,8 +40,8 @@ def train(X, Y):
 	return model
 
 
-def gaussian(x, mean, variance):
-	c = -0.5 * np.log(2 * np.pi * variance)
+def gaussian(x, mean, variance): 
+	c = -0.5 * np.log(2 * np.pi * variance) #formula 12
 	exp = - (x-mean) ** 2 / (2 * variance)
 	return c + exp
 
@@ -54,15 +54,15 @@ def predict_probability(X, model):
 
 		for outcome in [0,1]:
 			parameters = model[outcome]
-			score = np.log(parameters["probability"])
+			score = np.log(parameters["probability"]) #formula 13
 
 			likelihoods = gaussian(game, parameters["mean"], parameters["variance"])
 
-			score += np.sum(likelihoods)
+			score += np.sum(likelihoods) #formula 13
 			scores.append(score)
 
 		scores = np.array(scores)
-		scores = np.exp(scores - np.max(scores))
+		scores = np.exp(scores - np.max(scores)) #formula 14
 
 		probabilities.append(scores/np.sum(scores))
 
@@ -70,10 +70,10 @@ def predict_probability(X, model):
 
 def predict(X, model):
 	probabilities = predict_probability(X, model)
-	return np.argmax(probabilities, axis=1)
+	return np.argmax(probabilities, axis=1) #formula 8
 
 
-def split_data(data):
+def split_data(data): #old, used for testing. could remove
 	training = data[data["split"] == "train"]
 	season = data[data["split"] == "test"]
 	season = season.sort_values(["date", "gameId"])
@@ -84,7 +84,7 @@ def split_data(data):
 
 	return training, validation, testing
 
-def run_baseline():
+def run_baseline(): #old, used for testing. could remove
 	data = pd.read_csv(FEATURES)
 	training, validation, testing = split_data(data)
 
@@ -95,11 +95,11 @@ def run_baseline():
 
 	model = train(Xtrain, Ytrain)
 	probabilties = predict_probability(Xval, model)
-	predictions = np.argmax(probabilties, axis=1)
+	predictions = np.argmax(probabilties, axis=1) #formula 8
 
-	accuracy = np.mean(predictions == Yval)
-	home_baseline = np.mean(Yval == 1)
-	brier = np.mean((probabilties[:, 1] - Yval) ** 2)
+	accuracy = np.mean(predictions == Yval) #formula 9
+	home_baseline = np.mean(Yval == 1) #formula 11
+	brier = np.mean((probabilties[:, 1] - Yval) ** 2) #formula 10
 
 	print("Naive Bayes - Stat baseline")
 	print(f"Training games: {len(training)}")

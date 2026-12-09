@@ -1,4 +1,4 @@
-def build_knowledge_base():
+def build_knowledge_base(expanded=False):
 	rules = []
 
 	for team, opponent in [
@@ -61,4 +61,29 @@ def build_knowledge_base():
 			],
 			"consequent": team + "turnover_scoring_advantage"
 		})
+	if not expanded:
+		return rules
+	moderate_rules = []
+
+	for rule in rules:
+		antecedents = rule["antecedents"]
+
+		if not all(fact.endswith("_high") for fact in antecedents):
+			continue
+
+		for i in range(len(antecedents)):
+			modified = antecedents.copy()
+
+			modified[i] = modified[i].replace(
+				"_high", "_average"
+			)
+
+			moderate_rules.append({
+				"name": rule["name"] + "_moderate_" + str(i),
+				"antecedents": modified,
+				"consequent": rule["consequent"],
+				"weight": 0.5
+			})
+
+	rules.extend(moderate_rules)
 	return rules

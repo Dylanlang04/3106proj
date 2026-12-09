@@ -1,7 +1,8 @@
 from pathlib import Path
+
 import requests
 
-BASE = Path(__file__).resolve().parent
+BASE = Path(__file__).resolve().parent.parent
 
 RAW_FILE = BASE / "data" / "raw" / "all_teams.csv"
 
@@ -19,7 +20,6 @@ def main():
 
 	RAW_FILE.write_bytes(response.content)
 
-	print("Saved: ", RAW_FILE)
 
 
 if __name__ == "__main__":

@@ -1,8 +1,10 @@
 import csv
 import json
 from pathlib import Path
-from evaluation import run_baseline, walk_forward
-from prediction import predict_matchup
+
+from evaluation.statistical_eval import run_baseline, walk_forward
+from evaluation.final_eval import main as final_evaluation
+from application.prediction import predict_matchup
 
 BASE = Path(__file__).resolve().parent
 DATA_DIR = BASE / "rebuilt"
@@ -101,12 +103,12 @@ def preview_games():
 
 def main():
 	while True:
-		print("\n NHL Game Prediction")
 		print("1. View dataset summary")
 		print("2. Preview historical games")
-		print("3. Train model")
-		print("4. Evaluate model")
+		print("3. Train statistical model")
+		print("4. Walk-forward statistical evaluation")
 		print("5. Predict Matchup")
+		print("6. Final model comparison")
 		print("0. Exit")
 
 		choice = input("\nSelect Option: ").strip()
@@ -121,6 +123,8 @@ def main():
 			walk_forward()
 		elif choice == "5":
 			predict_matchup()
+		elif choice == "6":
+			final_evaluation()
 		elif choice == "0":
 			print("Goodbye.")
 			break

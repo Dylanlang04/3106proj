@@ -1,11 +1,13 @@
 from pathlib import Path
+
 import json
 import time
 import pandas as pd
 import requests
-from elo import add_elo
 
-BASE = Path(__file__).resolve().parent
+from models.elo import add_elo
+
+BASE = Path(__file__).resolve().parent.parent
 RAW_FILE = BASE / 'data' / 'raw' / 'all_teams.csv'
 OUTPUT = BASE / 'rebuilt'
 CACHE = BASE / 'nhl_api_cache'
@@ -20,7 +22,7 @@ METRICS = {
 		
 	],
 	"5on5": ["xGoalsFor", "xGoalsAgainst", "shotAttemptsFor", "shotAttemptsAgainst", "highDangerShotsFor", "highDangerShotsAgainst",
-	        #style related
+			#style related
 			"iceTime", "unblockedShotAttemptsFor", "unblockedShotAttemptsAgainst", "reboundsFor", "reboundsAgainst", "hitsFor", "hitsAgainst", "takeawaysFor", "dZoneGiveawaysFor"
 	],
 	"5on4": ["xGoalsFor", "goalsFor", "shotsOnGoalFor", "iceTime"],
@@ -52,7 +54,7 @@ def combine_situations(data):
 			rows[name] = pd.to_numeric(rows[name])#
 			stats.append(name)
 		teams = teams.merge(rows, on=keys, how='outer', validate='one_to_one')
-	if teams.isna().any().any():
+	if teams.isna().any().any(): ##not needed anymore
 		raise ValueError("Ruh roh, missing game/stat")
 	teams = teams.sort_values(["date", "gameId", "team"]).reset_index(drop=True)
 	return teams, stats
@@ -64,7 +66,7 @@ def pair_games(teams):
 	away = teams[teams["home_or_away"] == "AWAY"]
 	games = home.merge(away, on="gameId", suffixes=("_home", "_away"), validate="one_to_one")
 
-	if len(games) * 2 != len (teams):
+	if len(games) * 2 != len (teams): ## not needed anymore.
 		raise ValueError("ruh roh, missing team game")
 
 	checks = [("team_home", "opposingTeam_away"), ("team_away", "opposingTeam_home"), ("date_home", "date_away"), ("season_home", "season_away"), ("all_goalsFor_home", "all_goalsAgainst_away"), ("all_goalsFor_away", "all_goalsAgainst_home")]
@@ -91,7 +93,7 @@ def official_score(game_id):
 	home = result["homeTeam"]["score"]
 	away = result["awayTeam"]["score"]
 
-	if result["gameState"] not in ["FINAL", "OFF"] or home == away:
+	if result["gameState"] not in ["FINAL", "OFF"] or home == away: 
 		raise ValueError("ruh roh, no conf winnerrrr")
 	if not path.exists():
 		path.write_text(json.dumps(result), encoding="utf-8")
@@ -119,20 +121,22 @@ def find_winners(games):
 
 
 def previous_average(values):
-	previous = values.shift(1)
+	previous = values.shift(1) #formula 23
 	return previous.rolling(WINDOW, min_periods=MIN_GAMES).mean()
 
 def previous_five(values):
-	return values.shift(1).rolling(5, min_periods=MIN_GAMES).mean()
+	return values.shift(1).rolling(5, min_periods=MIN_GAMES).mean() #formula 23
 def season_average(values):
-	return values.shift(1).expanding(min_periods=MIN_GAMES).mean()
+	return values.shift(1).expanding(min_periods=MIN_GAMES).mean() #formula 23
 
-def add_history(teams, audit, stats):
-	winners = audit.set_index("gameId")["home_win"]
+def add_history(teams, audit, stats): #teams here can be slightly misleading. it is NOT a dict/list of teams.
+	winners = audit.set_index("gameId")["home_win"] 
 	teams["game_home_win"] = teams["gameId"].map(winners)
 	teams["win"] = teams["game_home_win"]
-	away_mask = teams["home_or_away"] == "AWAY"#010110
-	teams.loc[away_mask, "win"] = 1 - teams.loc[away_mask, "game_home_win"]
+
+	away_mask = teams["home_or_away"] == "AWAY"#010110 formula 7
+	teams.loc[away_mask, "win"] = 1 - teams.loc[away_mask, "game_home_win"] #flip win for away teams. keeps a column we can easily check for winners.
+
 	groups = teams.groupby(["season", "team"])
 	teams["prior_games"] = groups.cumcount()
 
@@ -141,8 +145,8 @@ def add_history(teams, audit, stats):
 	for stat in stats + ["win"]:
 		historical["prior10_" + stat] = groups[stat].transform(previous_average)
 		historical["prior5_" + stat] = groups[stat].transform(previous_five)
-		historical["season_" + stat] = groups[stat].transform(season_average)
-	teams = pd.concat([teams, pd.DataFrame(historical)], axis=1)
+		historical["season_" + stat] = groups[stat].transform(season_average) #formula 24
+	teams = pd.concat([teams, pd.DataFrame(historical)], axis=1) #we add historical averages onto each teams game record for each game
 	teams["rest_days"] = (groups["date"].diff().dt.days-1).clip(lower=0)
 	teams["back_to_back"] = (teams["rest_days"] == 0).astype(int)
 	teams = add_elo(teams, audit)
@@ -173,18 +177,19 @@ def build_features(teams, stats):
 				name = window + "_" + name #This is unneccesary. if removing stat_features.py. naive_bayes.py and pred.py needs updated.
 			home = games[window + "_" + stat + "_home"]
 			away = games[window + "_" + stat + "_away"]
-			columns["home_" + name] = home
+			columns["home_" + name] = home #formula 25
 			columns["away_" + name] = away
 			columns["diff_" + name] = home-away
 
 	for stat in ["elo", "rest_days", "back_to_back"]:
-		columns["home_" + stat] = games[stat + "_home"]
+		columns["home_" + stat] = games[stat + "_home"] #formula 25
 		columns["away_" + stat] = games[stat + "_away"]
 		columns["diff_" + stat] = columns["home_" + stat] - columns["away_" + stat]	
 
 	output = pd.concat([output, pd.DataFrame(columns)], axis=1)
 	excluded = output[output.isna().any(axis=1)]
 	excluded = excluded.iloc[:, :8]
+
 	output = output.dropna().copy()
 	output["split"] = output["season"].map({2022: "train", 2023: "train", 2024: "train", 2025: "test", 2026: "future_evaluation"})
 	return output.sort_values(["date", "gameId"]), excluded
@@ -196,7 +201,7 @@ def main():
 	OUTPUT.mkdir(exist_ok=True)
 	CACHE.mkdir(exist_ok=True)
 	data = load_data()
-	teams, stats = combine_situations(data)
+	teams, stats = combine_situations(data) #teams = each individual game played by a team
 	print("5on5 METRICS:", METRICS["5on5"])
 
 	print("\nProcessed statistics:")

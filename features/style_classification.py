@@ -1,5 +1,8 @@
 import pandas as pd
-from style_features import STYLE_METRICS, STYLE_FEATURES, add_style_features
+
+from features.style_features import (
+	STYLE_METRICS, STYLE_FEATURES, add_style_features
+)
 
 THRESHOLD = 1.0
 
@@ -10,7 +13,7 @@ def fit_style_classification(training):
 			training["home_" + name],
 			training["away_" + name]
 		])
-		mean = values.mean()
+		mean = values.mean() #formula 1
 		std = values.std()
 
 		if std == 0:
@@ -21,7 +24,7 @@ def fit_style_classification(training):
 		}
 	return parameters
 
-def fuzzy_membership(z):
+def fuzzy_membership(z): #formula 32
 	low = (-z).clip(0,1)
 	average = (1-abs(z)).clip(0,1)
 	high = z.clip(0,1)
@@ -34,7 +37,7 @@ def classify_styles(data, parameters):
 			mean = parameters[name]["mean"]
 			std = parameters[name]["std"]
 
-			z = (data[side+name] - mean) / std
+			z = (data[side+name] - mean) / std #formula 1
 			low, average, high = fuzzy_membership(z)
 			data[side + name + "_low"] = low
 			data[side + name + "_average"] = average

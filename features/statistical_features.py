@@ -36,15 +36,15 @@ def add_statistical_features(data):
 		shots_for = data[side + "season_all_shotsOnGoalFor"]
 		shots_against = data[side + "season_all_shotsOnGoalAgainst"]
 
-		data[side + "save_rate"] = 1 - goals_against / shots_against.clip(lower=1)
-		data[side + "shooting_rate"] = goals_for / shots_for.clip(lower=1)
-		data[side+ "goals_saved"] = data[side + "season_all_xGoalsAgainst"] - goals_against
+		data[side + "save_rate"] = 1 - goals_against / shots_against.clip(lower=1) #formula 26
+		data[side + "shooting_rate"] = goals_for / shots_for.clip(lower=1) #formula 27
+		data[side+ "goals_saved"] = data[side + "season_all_xGoalsAgainst"] - goals_against #formula 28 
 
-		data[side + "pp_goals_per60"] = 3600 * data[side + "season_5on4_goalsFor"] / data[side + "season_5on4_iceTime"].clip(lower=1)
-		data[side + "pk_goals_allowed_per60"] = 3600 * data[side + "season_4on5_goalsAgainst"] / data[side + "season_4on5_iceTime"].clip(lower=1)
+		data[side + "pp_goals_per60"] = 3600 * data[side + "season_5on4_goalsFor"] / data[side + "season_5on4_iceTime"].clip(lower=1) #formula 29
+		data[side + "pk_goals_allowed_per60"] = 3600 * data[side + "season_4on5_goalsAgainst"] / data[side + "season_4on5_iceTime"].clip(lower=1) #formula 29
 
 	for name in names:
-		data["diff_" + name] = data["home_" + name] - data["away_" + name]
+		data["diff_" + name] = data["home_" + name] - data["away_" + name] #formula 25
 	return data
 
 
