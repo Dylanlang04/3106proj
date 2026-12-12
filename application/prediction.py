@@ -206,15 +206,15 @@ def show_alternative_predictions(
 		)
 	if choice in ["7", "8"]:
 
-		weighted = combine_predictions(
+		weighted = combine_predictions( #WF
 			statistical, score, 0.5
 		)
 
-		likelihoods = train_bayesian(
+		likelihoods = train_bayesian( #BR
 			add_style_features(training)
 		)
 
-		posterior = bayesian_update(
+		posterior = bayesian_update( #BR
 			np.array([statistical]),
 			np.array([score]),
 			likelihoods

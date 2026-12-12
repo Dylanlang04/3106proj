@@ -1,5 +1,5 @@
 import numpy as np
-
+from features.statistical_features import STRONG_FEATURES
 
 def gini(Y):
 	if len(Y) == 0:
@@ -78,17 +78,17 @@ def train(X, Y, max_depth=4, min_leaf=50, depth=0):
 
 	node["feature"] = feature
 	node["threshold"] = threshold
-
+	
 	node["left"] = train(
 		X[left], Y[left],
 		max_depth, min_leaf, depth + 1
 	)
-
+	
 	node["right"] = train(
 		X[right], Y[right],
 		max_depth, min_leaf, depth + 1
 	)
-
+	
 	return node
 
 

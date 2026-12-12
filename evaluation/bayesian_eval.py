@@ -17,7 +17,15 @@ from features.style_classification import (
 from reasoning.knowledge_base import build_knowledge_base
 from reasoning.bayesian_reasoning import fit_bayesian, bayesian_update
 
-
+'''
+	args:
+		training: all games in the training split
+		games: all games in the test split.
+	returns:
+		probabilities: LR probabilities of each game.
+		scores: fuzzy scores of each game
+		actual: actual outcomes of each game
+'''
 def generate_evidence(training, games):
 	model = train_model(training)
 
@@ -38,7 +46,12 @@ def generate_evidence(training, games):
 
 	return probabilities, scores, actual
 
-
+'''
+	args:
+		training: each game from the training split
+	returns:
+		likelihoods: conditional probabilities of each evidence state
+'''
 def train_bayesian(training):
 	probabilities = []
 	scores = []
