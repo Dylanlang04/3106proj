@@ -37,7 +37,7 @@ For custom predictions, enter a home and away team. The application constructs a
 The prediction interface displays statistical probabilities, the fuzzy matchup score, activated rules, and fuzzy-enhanced predictions. Additional prediction methods can be selected individually or compared together.
 
 ## Project Structure
-
+```
 3106proj/
 	main.py
 	application/	   	Matchup prediction interface
@@ -46,7 +46,7 @@ The prediction interface displays statistical probabilities, the fuzzy matchup s
 	models/				Statistical classifiers and Elo ratings
 	reasoning/		 	Fuzzy inference and hybrid reasoning
 	scripts/		   	Data collection and dataset construction
-
+```
 ## Prediction Methods
 
 - Logistic regression (statistical baseline)
@@ -73,7 +73,7 @@ Models are compared using accuracy, Brier score, and log loss. Fuzzy reasoning i
 
 Individual experiments can be run directly from the project root:
 
-
+```
 python -m evaluation.statistical_eval
 python -m evaluation.classifier_eval
 python -m evaluation.style_eval
@@ -82,6 +82,7 @@ python -m evaluation.combined_eval
 python -m evaluation.bayesian_eval
 python -m evaluation.ensemble_eval
 python -m evaluation.final_eval
+```
 
 The MoneyPuck dataset is updated over time. Downloading a newer version may change dataset counts and evaluation results relative to those reported in the project report. Use the original data snapshot to reproduce the reported experiments. (data/raw/all_teams.csv)
 
