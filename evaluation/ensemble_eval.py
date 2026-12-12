@@ -23,6 +23,14 @@ from reasoning.knowledge_base import build_knowledge_base
 from reasoning.combined_reasoning import combine_predictions
 from reasoning.bayesian_reasoning import bayesian_update
 
+
+'''
+	Args:
+		predictions: dictionary of home win probability arrays for each model.
+		actual: actual game outcomes.
+	Returns:
+		results: evaluation metrics for all weight combinations in increments of 0.1, with weights summing to 1.
+'''
 def evaluate_weighted_combinations(predictions, actual):
 
 	results = []
@@ -32,14 +40,14 @@ def evaluate_weighted_combinations(predictions, actual):
 
 	for combination in combinations_with_replacement(
 		range(len(names)), 10
-	): #formula 49
+	): 
 
-		weights = np.bincount( #formula 49
+		weights = np.bincount( 
 			combination,
 			minlength=len(names)
 		) / 10
 
-		probabilities = weights @ matrix #formula 48
+		probabilities = weights @ matrix 
 
 		accuracy, brier, loss = evaluate(probabilities, actual)
 
@@ -56,6 +64,14 @@ def evaluate_weighted_combinations(predictions, actual):
 
 	return results
 
+
+'''
+	Args:
+		training: training games containing statistical and playing-style features.
+		games: games to predict containing the same features.
+	Returns:
+		predictions: dictionary containing home win probability arrays for LR, NB, DT, FLR, WF and BR.
+'''
 def generate_model_predictions(training, games):
 
 	likelihoods = train_bayesian(training)
@@ -137,6 +153,16 @@ def generate_model_predictions(training, games):
 	)
 
 	return predictions
+
+
+
+'''
+	Args:
+		training: training games containing statistical and playing-style features.
+		games: games to evaluate.
+	Returns:
+		None. Prints evaluation metrics for individual models and the selected ensembles.
+'''
 def evaluate_selected_ensembles(training, games):
 
 	predictions = generate_model_predictions(
@@ -179,17 +205,17 @@ def evaluate_selected_ensembles(training, games):
 			"BR": 0.5
 		},
 		"All six models": {
-			name: 1 / 6 for name in predictions #formula 48
+			name: 1 / 6 for name in predictions 
 		}
 	}
 
 	print("Games:", len(games))
-	print("Always-home accuracy:", np.mean(actual)) #formula 11
+	print("Always-home accuracy:", np.mean(actual)) 
 	print("-" * 90)
 
 	for name, weights in configurations.items():
 
-		probabilities = sum(predictions[model] * weight for model, weight in weights.items()) #formula 48
+		probabilities = sum(predictions[model] * weight for model, weight in weights.items()) 
 
 		accuracy, brier, loss = evaluate(
 			probabilities,
@@ -202,6 +228,14 @@ def evaluate_selected_ensembles(training, games):
 			f"Brier: {brier:.4f} | "
 			f"Log loss: {loss:.4f}"
 		)
+
+'''
+	Args:
+		predictions: dictionary containing probability arrays for each model.
+		actual: actual game outcomes.
+	Returns:
+		results: evaluation metrics for every non-empty equally weighted combination of models.
+'''
 def evaluate_combinations(predictions, actual):
 
 	results = []
@@ -227,6 +261,15 @@ def evaluate_combinations(predictions, actual):
 
 	return results
 
+
+'''
+	Args:
+		results: list of evaluated model configurations.
+		metric: metric used to rank configurations.
+		count: number of configurations to display.
+	Returns:
+		None. Prints the configurations with the highest accuracy or lowest error.
+'''
 def print_results(results, metric, count=15):
 
 	ranked = sorted(
@@ -249,7 +292,12 @@ def print_results(results, metric, count=15):
 			f"Log loss: {result['loss']:.4f}"
 		)
 
-
+'''
+	Args:
+		None
+	Returns:
+		None. Evaluates equal and weighted ensemble configurations on validation games and evaluates selected configurations on testing and future games.
+'''
 def main():
 
 	data = add_style_features(load_data())
@@ -272,7 +320,7 @@ def main():
 
 	print("Validation games:", len(validation))
 	print("Combinations tested:", len(results))
-	print("Home baseline:", np.mean(actual)) #formula 11
+	print("Home baseline:", np.mean(actual)) 
 
 	print_results(results, "accuracy")
 	print_results(results, "brier")

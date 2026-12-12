@@ -16,6 +16,14 @@ from features.style_classification import (
 
 from reasoning.knowledge_base import build_knowledge_base
 
+'''
+	Args:
+		training: training games.
+		validation: validation games.
+		features: selected feature column names.
+	Returns:
+		None. Trains a logistic regression model and prints its validation metrics.
+'''
 def evaluate_features(training, validation, features):
 	X_train = training[features].to_numpy()
 	Y_train = training["home_win"].to_numpy()
@@ -38,7 +46,12 @@ def evaluate_features(training, validation, features):
 	print(f"Brier: {brier:.4f}")
 	print(f"Log loss: {loss:.4f}")
 
-
+'''
+	Args:
+		None
+	Returns:
+		None. Compares the four combinations of statistical features, playing-style features and fuzzy scores.
+'''
 def main():
 	training, validation = prepare_data()
 	rules = build_knowledge_base()

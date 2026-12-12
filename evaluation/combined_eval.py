@@ -11,23 +11,34 @@ from features.statistical_features import STRONG_FEATURES
 from reasoning.knowledge_base import build_knowledge_base
 from reasoning.combined_reasoning import combine_predictions
 
-
+'''
+	Args:
+		probabilities: predicted home win probabilities.
+		actual: actual outcomes of each game.
+	Returns:
+		accuracy, brier, log_loss: calculated evaluation metrics. A probability of 0.5 predicts away for accuracy.
+'''
 def evaluate(probabilities, actual):
-	predictions = (probabilities > 0.5).astype(int) #formula 8
+	predictions = (probabilities > 0.5).astype(int) 
 
-	accuracy = np.mean(predictions == actual) #formula 9
-	brier = np.mean((probabilities - actual) ** 2)  #formula 10
+	accuracy = np.mean(predictions == actual) 
+	brier = np.mean((probabilities - actual) ** 2) 
 
 	p = np.clip(probabilities, 1e-9, 1 - 1e-9)
 
-	log_loss = -np.mean( #formula 4
+	log_loss = -np.mean(
 		actual * np.log(p) +
 		(1 - actual) * np.log(1 - p)
 	)
 
 	return accuracy, brier, log_loss
 
-
+'''
+	Args:
+		None
+	Returns:
+		None. Evaluates weighted fuzzy reasoning using different aggregation methods and weights on the validation data.
+'''
 def main():
 	training, validation = prepare_data()
 

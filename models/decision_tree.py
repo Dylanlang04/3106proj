@@ -1,15 +1,30 @@
 import numpy as np
 from features.statistical_features import STRONG_FEATURES
 
+
+'''
+	Args:
+		Y: array of binary game outcomes.
+	Returns:
+		Gini impurity of the outcomes.
+'''
 def gini(Y):
 	if len(Y) == 0:
 		return 0.0
 
 	p = np.mean(Y)
 
-	return 1 - p**2 - (1 - p)**2 #formula 15
+	return 1 - p**2 - (1 - p)**2 
 
-
+'''
+	Args:
+		X: feature vectors at the current node.
+		Y: outcomes at the current node.
+		min_leaf: minimum number of games in either child node.
+	Returns:
+		best_feature: index of the feature producing the largest reduction in Gini impurity.
+		best_threshold: threshold for that split. Both are None if no valid split improves impurity.
+'''
 def best_split(X, Y, min_leaf):
 	best_gain = 0.0
 	best_feature = None
@@ -22,7 +37,7 @@ def best_split(X, Y, min_leaf):
 
 		values = X[:, feature]
 
-		thresholds = np.unique( #formula 19
+		thresholds = np.unique(
 			np.quantile(values, np.linspace(0.1, 0.9, 9))
 		)
 
@@ -36,12 +51,12 @@ def best_split(X, Y, min_leaf):
 			if n_left < min_leaf or n_right < min_leaf:
 				continue
 
-			impurity = ( # formula 16
+			impurity = (
 				n_left / n * gini(Y[left]) +
 				n_right / n * gini(Y[right])
 			)
 
-			gain = parent_impurity - impurity #formula 17
+			gain = parent_impurity - impurity
 
 			if gain > best_gain:
 				best_gain = gain
@@ -50,10 +65,19 @@ def best_split(X, Y, min_leaf):
 
 	return best_feature, best_threshold
 
-
+'''
+	Args:
+		X: feature vectors at the current node.
+		Y: outcomes at the current node.
+		max_depth: maximum depth of the tree.
+		min_leaf: minimum number of games in a child node.
+		depth: depth of the current node.
+	Returns:
+		node: dictionary containing the estimated home win probability and, if split, the feature, threshold and child nodes.
+'''
 def train(X, Y, max_depth=4, min_leaf=50, depth=0):
 
-	probability = (np.sum(Y) + 1) / (len(Y) + 2) #formula 18
+	probability = (np.sum(Y) + 1) / (len(Y) + 2)
 
 	node = {
 		"probability": probability
@@ -91,7 +115,13 @@ def train(X, Y, max_depth=4, min_leaf=50, depth=0):
 	
 	return node
 
-
+'''
+	Args:
+		game: feature vector of a given game.
+		node: current node in the decision tree.
+	Returns:
+		home win probability stored at the reached leaf node.
+'''
 def predict_game(game, node):
 
 	if "feature" not in node:
@@ -105,18 +135,30 @@ def predict_game(game, node):
 
 	return predict_game(game, node["right"])
 
-
+'''
+	Args:
+		X: array of game feature vectors.
+		model: trained decision tree.
+	Returns:
+		probabilities: away and home win probabilities of each game.
+'''
 def predict_probability(X, model):
 	home = np.array([
 		predict_game(game, model)
 		for game in X
 	])
 
-	return np.column_stack([1 - home, home]) #formula 7
+	return np.column_stack([1 - home, home]) 
 
-
+'''
+	Args:
+		X: array of game feature vectors.
+		model: trained decision tree.
+	Returns:
+		predictions: predicted game outcomes.
+'''
 def predict(X, model):
-	return np.argmax( #formula 8
+	return np.argmax( 
 		predict_probability(X, model),
 		axis=1
 	)

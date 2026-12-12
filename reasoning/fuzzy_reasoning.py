@@ -15,7 +15,12 @@ ADVANTAGES = [
 	"turnover_scoring_advantage"
 ]
 
-
+'''
+	Args:
+		game: game row containing both teams' membership values.
+	Returns:
+		facts: dictionary containing each initial fact and its membership strength.
+'''
 def build_facts(game):
 	facts = {}
 	for side in ["home_", "away_"]:
@@ -25,13 +30,26 @@ def build_facts(game):
 				facts[column] = game[column]
 	return facts
 
-
+'''
+	Args:
+		game: game row containing fuzzy membership values.
+		rules: rules contained in the knowledge base.
+	Returns:
+		memory: initial and inferred facts.
+		explanations: rules and strengths associated with inferred facts.
+'''
 def reason_matchup(game, rules):
 	facts = build_facts(game)
 	memory, explanations = forward_chain(facts, rules)
 	return memory, explanations
 
-
+'''
+	Args:
+		memory: facts produced through forward chaining.
+		side: prefix of the home or away team.
+	Returns:
+		advantages: dictionary containing the team's seven advantage strengths. Missing advantages are set to 0.
+'''
 def get_advantages(memory, side):
 	advantages = {}
 	for name in ADVANTAGES:
@@ -39,12 +57,18 @@ def get_advantages(memory, side):
 
 	return advantages
 
-
+'''
+	Args:
+		memory: initial and inferred facts.
+		method: aggregation method (max or mean).
+	Returns:
+		home_strength, away_strength: aggregated advantage strengths of the two teams.
+'''
 def aggregate_advantages(memory, method="max"):
 	home = get_advantages(memory, "home_")
 	away = get_advantages(memory, "away_")
 
-	if method == "max": #formula 35
+	if method == "max": 
 		home_strength = max(home.values())
 		away_strength = max(away.values())
 
@@ -66,7 +90,7 @@ def aggregate_advantages(memory, method="max"):
 		neutral: neutral membership values, peaking at 1 when x = 0.
 		home: home advantage membership values, increasing from 0 to 1.
 '''
-def output_membership(): #formula 36
+def output_membership(): 
 	x = np.linspace(-1, 1, 201)
 	away = np.clip(-x, 0, 1)
 	neutral = 1 - np.abs(x)
@@ -87,13 +111,13 @@ def output_membership(): #formula 36
 '''
 def aggregate_output(home_strength, away_strength):
 	x, away, neutral, home = output_membership()
-	neutral_strength = 1- max(home_strength, away_strength) #formula 37
+	neutral_strength = 1- max(home_strength, away_strength) 
 
-	clipped_home = np.minimum(home, home_strength) #formula 38
+	clipped_home = np.minimum(home, home_strength)
 	clipped_away = np.minimum(away, away_strength)
 	clipped_neutral = np.minimum(neutral, neutral_strength)
 
-	combined = np.maximum(clipped_home, clipped_away) #formula 39
+	combined = np.maximum(clipped_home, clipped_away) 
 	combined = np.maximum(combined, clipped_neutral)
 
 	return x, combined
@@ -109,11 +133,11 @@ def aggregate_output(home_strength, away_strength):
 			+ value = home advantage
 			0 = neutral prediction.
 '''
-def defuzzify(x, combined): #formula, weighted defuzzification
+def defuzzify(x, combined): 
 	if np.sum(combined) == 0:
 		return 0.0
 
-	score = np.sum(x * combined) / np.sum(combined) # pos = home advantage, formula 40
+	score = np.sum(x * combined) / np.sum(combined) # pos = home advantage, 
 
 	if abs(score) < 1e-10:
 		return 0.0

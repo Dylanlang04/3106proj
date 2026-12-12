@@ -7,36 +7,42 @@ from evaluation.combined_eval import evaluate
 
 from features.style_features import add_style_features
 
-
+'''
+	Args:
+		training: training games containing statistical and playing-style features.
+		games: games to predict.
+	Returns:
+		predictions: dictionary containing home win probabilities from the six models, four ensembles and two constant probability baselines.
+'''
 def generate_final_predictions(training, games):
 
 	predictions = generate_model_predictions(
 		training, games
 	)
 
-	predictions["Accuracy ensemble"] = ( #formula 48
+	predictions["Accuracy ensemble"] = ( 
 		0.8 * predictions["FLR"]
 		+ 0.1 * predictions["WF"]
 		+ 0.1 * predictions["BR"]
 	)
 
-	predictions["Hybrid reasoning ensemble"] = ( #formula 48
+	predictions["Hybrid reasoning ensemble"] = ( 
 		0.5 * predictions["WF"]
 		+ 0.5 * predictions["BR"]
 	)
 
-	predictions["Log loss ensemble"] = ( #formula 48
+	predictions["Log loss ensemble"] = ( 
 		0.2 * predictions["FLR"]
 		+ 0.3 * predictions["WF"]
 		+ 0.5 * predictions["BR"]
 	)
 
-	predictions["All models ensemble"] = np.mean( #formula 48
+	predictions["All models ensemble"] = np.mean( 
 		[predictions[name] for name in ["LR", "NB", "DT", "FLR", "WF", "BR"]],
 		axis=0
 	)
 
-	predictions["Historical home probability"] = np.full( #formula 11
+	predictions["Historical home probability"] = np.full( 
 		len(games),
 		training["home_win"].mean()
 	)
@@ -47,13 +53,23 @@ def generate_final_predictions(training, games):
 
 	return predictions
 
+
+'''
+	Args:
+		name: name of the evaluation period.
+		predictions: dictionary containing home win probability arrays.
+		actual: actual outcomes of all evaluation games.
+		mask: boolean array selecting games in the given evaluation period.
+	Returns:
+		None. Prints the results of each model for the selected period, ordered by accuracy.
+'''
 def evaluate_period(name, predictions, actual, mask):
 
 	actual = actual[mask]
 
 	print("\n" + name.upper())
 	print("Games:", len(actual))
-	print(f"Always-home accuracy: {np.mean(actual):.4f}") #formula 11
+	print(f"Always-home accuracy: {np.mean(actual):.4f}") 
 	print("-" * 95)
 
 	results = []
@@ -81,7 +97,12 @@ def evaluate_period(name, predictions, actual, mask):
 			f"Brier: {brier:.4f} | "
 			f"Log loss: {loss:.4f}"
 		)
-
+'''
+	Args:
+		None
+	Returns:
+		None. Compares the final models across validation, testing and future evaluation periods.
+'''
 def main():
 
 	data = add_style_features(load_data())

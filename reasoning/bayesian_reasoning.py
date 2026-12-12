@@ -12,7 +12,7 @@ EPSILON = 1e-10
 			a home advantage, away, or none (2,0,1), respectively.
 '''
 def classify_evidence(scores):
-	evidence = np.ones(len(scores), dtype=int) #formula 46
+	evidence = np.ones(len(scores), dtype=int)
 
 	evidence[scores < -EPSILON] = 0
 	evidence[scores > EPSILON] = 2
@@ -33,13 +33,13 @@ def classify_evidence(scores):
 			(bin, outcome, evidence)
 '''
 def fit_bayesian(probabilities, scores, actual):
-	groups = np.digitize( #formula 46
+	groups = np.digitize( 
 		probabilities, PROBABILITY_BINS
 	)
 
 	evidence = classify_evidence(scores)
 
-	counts = np.ones((3, 2, 3)) #formula 18
+	counts = np.ones((3, 2, 3))
 
 	for i in range(len(actual)):
 		group = groups[i]
@@ -48,7 +48,7 @@ def fit_bayesian(probabilities, scores, actual):
 
 		counts[group, outcome, state] += 1
 
-	likelihoods = counts / counts.sum( #formula 18
+	likelihoods = counts / counts.sum( 
 		axis=2, keepdims=True
 	)
 
@@ -67,7 +67,7 @@ def fit_bayesian(probabilities, scores, actual):
 
 '''
 def bayesian_update(probabilities, scores, likelihoods):
-	groups = np.digitize( #formula 46
+	groups = np.digitize( 
 		probabilities, PROBABILITY_BINS
 	)
 
@@ -81,7 +81,7 @@ def bayesian_update(probabilities, scores, likelihoods):
 		groups, 0, evidence
 	]
 
-	home = home_likelihood * probabilities #formula 48 P(H)P(E|H,O)
+	home = home_likelihood * probabilities # P(H)P(E|H,O)
 	away = away_likelihood * (1 - probabilities) #P(A)P(E|A,O)
 
 	posterior = home / (home + away)

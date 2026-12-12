@@ -1,3 +1,11 @@
+
+
+'''
+	Args:
+		expanded: whether to include additional rules using average membership values and reduced weights.
+	Returns:
+		rules: list of rules for both teams containing names, antecedents, consequents and optional weights.
+'''
 def build_knowledge_base(expanded=False):
 	rules = []
 

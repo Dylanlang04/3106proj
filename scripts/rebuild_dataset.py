@@ -29,7 +29,12 @@ METRICS = {
 	"4on5": ["xGoalsAgainst", "goalsAgainst", "shotsOnGoalAgainst", "iceTime"],
 }
 
-
+'''
+	Args:
+		None
+	Returns:
+		data: MoneyPuck dataset filtered to the selected regular seasons and situations, with formatted dates.
+'''
 def load_data():
 	data = pd.read_csv(RAW_FILE, low_memory=False, dtype={"gameId": str})
 	data = data[data["season"].isin(SEASONS)]
@@ -39,7 +44,13 @@ def load_data():
 	data["home_or_away"] = data["home_or_away"].str.upper()
 	return data
 
-
+'''
+	Args:
+		data: dataframe containing records for the selected game situations.
+	Returns:
+		teams: dataframe containing one record per team per game.
+		stats: names of the selected situation-specific statistics.
+'''
 def combine_situations(data):
 	keys = ["gameId", "team"]
 	details = keys + ["opposingTeam", "date", "season", "home_or_away"]
@@ -60,7 +71,12 @@ def combine_situations(data):
 	return teams, stats
 
 
-
+'''
+	Args:
+		teams: dataframe containing each game played by each team.
+	Returns:
+		games: dataframe containing the paired home and away records for each game.
+'''
 def pair_games(teams):
 	home = teams[teams["home_or_away"] == "HOME"]
 	away = teams[teams["home_or_away"] == "AWAY"]
@@ -78,7 +94,12 @@ def pair_games(teams):
 
 
 
-
+'''
+	Args:
+		game_id: NHL game identifier.
+	Returns:
+		home, away: official final scores obtained from the NHL API or the local cache.
+'''
 def official_score(game_id):
 	path = CACHE / f"{game_id}.json"
 	if path.exists():
@@ -99,7 +120,12 @@ def official_score(game_id):
 		path.write_text(json.dumps(result), encoding="utf-8")
 	return home, away
 
-
+'''
+	Args:
+		games: dataframe containing paired home and away game records.
+	Returns:
+		audit: dataframe containing actual outcomes, MoneyPuck scores, recovered official scores and their sources.
+'''
 def find_winners(games):
 	audit = games[["gameId", "date_home", "team_home", "team_away", "all_goalsFor_home", "all_goalsFor_away"]].copy()
 	audit.columns = ["gameId", "date", "home_team", "away_team", "moneypuck_home_goals", "moneypuck_away_goals"]
@@ -119,22 +145,49 @@ def find_winners(games):
 		audit.at[index, "nhl_away_goals"] = away
 	return audit
 
-
+'''
+	Args:
+		values: ordered series containing a team's statistics in a given season.
+	Returns:
+		rolling average of the previous ten games, requiring at least five previous games.
+'''
 def previous_average(values):
-	previous = values.shift(1) #formula 23
+	previous = values.shift(1) 
 	return previous.rolling(WINDOW, min_periods=MIN_GAMES).mean()
 
+'''
+	Args:
+		values: ordered series containing a team's statistics in a given season.
+	Returns:
+		rolling average of the previous five games.
+'''
 def previous_five(values):
-	return values.shift(1).rolling(5, min_periods=MIN_GAMES).mean() #formula 23
-def season_average(values):
-	return values.shift(1).expanding(min_periods=MIN_GAMES).mean() #formula 23
+	return values.shift(1).rolling(5, min_periods=MIN_GAMES).mean()
 
-def add_history(teams, audit, stats): #teams here can be slightly misleading. it is NOT a dict/list of teams.
+'''
+	Args:
+		values: ordered series containing a team's statistics in a given season.
+	Returns:
+		season-to-date average excluding the current game, requiring at least five previous games.
+'''
+def season_average(values):
+	return values.shift(1).expanding(min_periods=MIN_GAMES).mean() 
+
+
+'''
+	Args:
+		teams: dataframe containing each game played by each team in chronological order.
+		audit: dataframe containing actual game outcomes.
+		stats: names of the statistics to calculate historical averages for.
+	Returns:
+		teams: dataframe with historical averages, outcomes, rest days, back-to-back indicators and pregame Elo ratings added.
+'''
+def add_history(teams, audit, stats): 
 	winners = audit.set_index("gameId")["home_win"] 
 	teams["game_home_win"] = teams["gameId"].map(winners)
 	teams["win"] = teams["game_home_win"]
 
-	away_mask = teams["home_or_away"] == "AWAY"#010110 formula 7
+	away_mask = teams["home_or_away"] == "AWAY"#010110 
 	teams.loc[away_mask, "win"] = 1 - teams.loc[away_mask, "game_home_win"] #flip win for away teams. keeps a column we can easily check for winners.
 
 	groups = teams.groupby(["season", "team"])
@@ -145,7 +198,7 @@ def add_history(teams, audit, stats): #teams here can be slightly misleading. it
 	for stat in stats + ["win"]:
 		historical["prior10_" + stat] = groups[stat].transform(previous_average)
 		historical["prior5_" + stat] = groups[stat].transform(previous_five)
-		historical["season_" + stat] = groups[stat].transform(season_average) #formula 24
+		historical["season_" + stat] = groups[stat].transform(season_average) 
 	teams = pd.concat([teams, pd.DataFrame(historical)], axis=1) #we add historical averages onto each teams game record for each game
 	teams["rest_days"] = (groups["date"].diff().dt.days-1).clip(lower=0)
 	teams["back_to_back"] = (teams["rest_days"] == 0).astype(int)
@@ -154,7 +207,14 @@ def add_history(teams, audit, stats): #teams here can be slightly misleading. it
 
 
 
-
+'''
+	Args:
+		teams: team game records with historical statistics.
+		stats: names of the selected statistics.
+	Returns:
+		output: dataframe containing home, away and difference features of each game and its split.
+		excluded: games with missing pregame features.
+'''
 def build_features(teams, stats):
 	games = pair_games(teams)
 	output = pd.DataFrame()
@@ -177,12 +237,12 @@ def build_features(teams, stats):
 				name = window + "_" + name #This is unneccesary. if removing stat_features.py. naive_bayes.py and pred.py needs updated.
 			home = games[window + "_" + stat + "_home"]
 			away = games[window + "_" + stat + "_away"]
-			columns["home_" + name] = home #formula 25
+			columns["home_" + name] = home 
 			columns["away_" + name] = away
 			columns["diff_" + name] = home-away
 
 	for stat in ["elo", "rest_days", "back_to_back"]:
-		columns["home_" + stat] = games[stat + "_home"] #formula 25
+		columns["home_" + stat] = games[stat + "_home"] 
 		columns["away_" + stat] = games[stat + "_away"]
 		columns["diff_" + stat] = columns["home_" + stat] - columns["away_" + stat]	
 
@@ -195,13 +255,18 @@ def build_features(teams, stats):
 	return output.sort_values(["date", "gameId"]), excluded
 
 
-
+'''
+	Args:
+		None
+	Returns:
+		None. Rebuilds and saves the team game records, outcome audit, pregame features, excluded games and dataset summary.
+'''
 
 def main():
 	OUTPUT.mkdir(exist_ok=True)
 	CACHE.mkdir(exist_ok=True)
 	data = load_data()
-	teams, stats = combine_situations(data) #teams = each individual game played by a team
+	teams, stats = combine_situations(data) 
 	print("5on5 METRICS:", METRICS["5on5"])
 
 	print("\nProcessed statistics:")

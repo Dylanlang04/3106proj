@@ -1,5 +1,12 @@
 
-
+'''
+	Args:
+		facts: dictionary of initial facts and their membership strengths.
+		rules: rules contained in the knowledge base.
+	Returns:
+		memory: initial and inferred facts with their greatest inferred strengths.
+		explanations: rule, antecedent strengths and activation strength for each retained conclusion.
+'''
 def forward_chain(facts, rules): #lecture slides
 	memory = facts.copy()
 	explanations = {}
@@ -12,10 +19,10 @@ def forward_chain(facts, rules): #lecture slides
 			if not all(fact in memory for fact in antecedents):
 				continue
 
-			strength = min(memory[fact] for fact in antecedents) #formula 33
+			strength = min(memory[fact] for fact in antecedents)
 			strength *= rule.get("weight", 1.0)
 			
-			previous = memory.get(consequent, 0.0) #formula 34
+			previous = memory.get(consequent, 0.0) 
 			if strength > previous:
 				memory[consequent] = strength
 				changed = True

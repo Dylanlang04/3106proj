@@ -37,7 +37,13 @@ COMBINED_FEATURES = STRONG_FEATURES + ["fuzzy_score"]
 
 
 
-
+'''
+	Args:
+		game: one-row dataframe containing pregame features of a given matchup.
+		training: games available for training.
+	Returns:
+		None. Prints statistical and fuzzy-enhanced predictions, inferred advantages and selected alternative predictions.
+'''
 def show_prediction(game, training):
 	statistical_model = train_model(training)
 
@@ -79,7 +85,7 @@ def show_prediction(game, training):
 	print("\nFuzzy reasoning")
 	print(f"Matchup score: {score:.4f}")
 
-	if score > 0: #formula 41
+	if score > 0: 
 		print("Matchup advantage:", home_team)
 	elif score < 0:
 		print("Matchup advantage:", away_team)
@@ -106,16 +112,23 @@ def show_prediction(game, training):
 	print(f"{home_team}: {home:.2%}")
 	print(f"{away_team}: {away:.2%}")
 
-	print(f"\nHome probability change: " #formula 50
+	print(f"\nHome probability change: "
 		  f"{(home - stat_home) * 100:+.2f} pp")
 
-	print("Predicted winner:", #formula 8
+	print("Predicted winner:", 
 		  home_team if home > away else away_team)
 	show_alternative_predictions(
 		game, training, stat_home, home, score
 	)
 
-	
+'''
+	Args:
+		name: name of the prediction method.
+		probability: predicted home win probability.
+		row: game row containing the team names.
+	Returns:
+		None. Prints both teams' win probabilities and the predicted winner.
+'''
 def print_model_prediction(name, probability, row):
 	home_team = row["home_team"]
 	away_team = row["away_team"]
@@ -124,13 +137,22 @@ def print_model_prediction(name, probability, row):
 	print("-" * 40)
 
 	print(f"{home_team}: {probability:.2%}")
-	print(f"{away_team}: {1 - probability:.2%}") #formula 7
+	print(f"{away_team}: {1 - probability:.2%}")
 
-	winner = home_team if probability > 0.5 else away_team #formula 8
+	winner = home_team if probability > 0.5 else away_team
 
 	print("Predicted winner:", winner) 
 
-
+'''
+	Args:
+		game: one-row dataframe containing statistical and fuzzy features.
+		training: games available for training.
+		statistical: logistic regression home win probability.
+		combined: fuzzy-enhanced logistic regression home win probability.
+		score: fuzzy matchup score.
+	Returns:
+		None. Prompts for a prediction method and prints its result, or compares all available methods.
+'''
 def show_alternative_predictions(
 	game, training, statistical, combined, score
 ):
@@ -220,7 +242,7 @@ def show_alternative_predictions(
 			likelihoods
 		)[0]
 
-		ensemble = 0.5 * weighted + 0.5 * posterior #formula 48
+		ensemble = 0.5 * weighted + 0.5 * posterior 
 
 		print_model_prediction(
 			"Hybrid reasoning ensemble",
@@ -228,7 +250,12 @@ def show_alternative_predictions(
 		)
 
 
-
+'''
+	Args:
+		None
+	Returns:
+		choice: selected prediction method as a string from 1 to 8.
+'''
 def select_prediction_method():
 	print("\nPrediction method")
 	print("1. Logistic regression")
@@ -247,6 +274,15 @@ def select_prediction_method():
 	
 	return choice
 
+
+'''
+	Args:
+		training: games available for training.
+	Returns:
+		model: trained fuzzy-enhanced logistic regression model.
+		params: playing-style classification parameters.
+		rules: rules contained in the knowledge base.
+'''
 def train_combined_model(training):
 	training = add_style_features(training)
 
@@ -269,7 +305,14 @@ def train_combined_model(training):
 	return model, params, rules
 
 
-
+'''
+	Args:
+		data: pregame dataset.
+		training: original training split.
+		validation: validation split.
+	Returns:
+		None. Prompts for a historical matchup, trains on earlier training seasons and prints predictions. Actual outcomes are hidden for reserved evaluation games.
+'''
 def historical_prediction(data, training, validation):
 	available = data[data["season"] > training["season"].min()]
 	teams =sorted(set(available["home_team"]) | set(available["away_team"]))
@@ -305,7 +348,12 @@ def historical_prediction(data, training, validation):
 	else:
 		print("Actual winner: hidden (reserved evaluation game)")
 
-
+'''
+	Args:
+		audit: dataframe containing game outcomes.
+	Returns:
+		ratings: dictionary containing each team's Elo rating after processing the supplied games.
+'''
 def latest_ratings(audit): #this can be moved to elo. just return current ratings
 	ratings = {}
 	previous_season = None
@@ -313,15 +361,26 @@ def latest_ratings(audit): #this can be moved to elo. just return current rating
 		season = int(str(game.gameId)[:4])
 		if season != previous_season:
 			for team in ratings:
-				ratings[team] = START_RATING +0.75 * (ratings[team]- START_RATING) #formula 22
+				ratings[team] = START_RATING +0.75 * (ratings[team]- START_RATING) 
 			previous_season = season
 		home = ratings.get(game.home_team, START_RATING)
 		away = ratings.get(game.away_team, START_RATING)
-		change = K * (game.home_win - home_probability(home,away)) #formula 21
+		change = K * (game.home_win - home_probability(home,away)) 
 		ratings[game.home_team] = home + change
 		ratings[game.away_team] = away - change
 	return ratings
 
+
+'''
+	Args:
+		history: team game records available before the prediction date.
+		team: team abbreviation.
+		season: starting year of the season.
+		game_date: date of the given matchup.
+		ratings: dictionary of current Elo ratings.
+	Returns:
+		features: historical averages, rest days, back-to-back indicator and Elo rating for the team.
+'''
 def team_features(history, team, season, game_date, ratings):
 	games = history[(history["team"]== team) & (history["season"] ==season)]
 	games = games.sort_values(["date", "gameId"])
@@ -331,7 +390,7 @@ def team_features(history, team, season, game_date, ratings):
 	for column in games.columns:
 		if column.startswith(("all_", "5on5_", "5on4_", "4on5_")) or column == "win":
 			name = "winRate" if column == "win" else column
-			features[name] = games[column].tail(10).mean() #formula 23
+			features[name] = games[column].tail(10).mean() 
 			features["prior5_" + name] = games[column].tail(5).mean()
 			features["season_" + name] = games[column].mean()
 	rest = max(0, (pd.Timestamp(game_date) - games["date"].iloc[-1]).days - 1)
@@ -342,7 +401,16 @@ def team_features(history, team, season, game_date, ratings):
 
 
 
-
+'''
+	Args:
+		history: dataframe of team game records.
+		audit: dataframe of actual game outcomes.
+		home: home team abbreviation.
+		away: away team abbreviation.
+		game_date: date of the hypothetical matchup.
+	Returns:
+		result: one-row dataframe containing pregame features using only games before the prediction date.
+'''
 def custom_features(history, audit, home, away, game_date):
 	game_date = pd.Timestamp(game_date)
 	history = history[history["date"] < game_date]
@@ -363,7 +431,7 @@ def custom_features(history, audit, home, away, game_date):
 	a = team_features(history, away, season, game_date, ratings)
 	row = {"date": game_date.date().isoformat(), "home_team": home, "away_team": away}
 	for name in h:
-		row["home_" + name] = h[name] #formula 25
+		row["home_" + name] = h[name] 
 		row["away_" + name] = a[name]
 		row["diff_" + name] = h[name] - a[name]
 	result = add_statistical_features(pd.DataFrame([row]))
@@ -372,7 +440,13 @@ def custom_features(history, audit, home, away, game_date):
 	return result
 
 
-
+'''
+	Args:
+		data: pregame dataset (not used directly).
+		training: games available for training.
+	Returns:
+		None. Prompts for two teams and predicts a hypothetical matchup on the day after the latest available game.
+'''
 def custom_prediction(data, training):
 	history = pd.read_csv(TEAM_GAMES, parse_dates=["date"], dtype={"gameId": str})
 	audit = pd.read_csv(AUDIT, parse_dates=["date"], dtype= {"gameId": str})
@@ -389,6 +463,13 @@ def custom_prediction(data, training):
 	print(f"Hypothetical matchup date: {game_date}")
 	show_prediction(game, training)
 
+
+'''
+	Args:
+		None
+	Returns:
+		None. Prompts for historical or custom matchup prediction and handles unavailable predictions.
+'''
 def predict_matchup():
 	try:
 		data = load_data()

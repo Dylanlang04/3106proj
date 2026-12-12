@@ -11,7 +11,16 @@ from evaluation.combined_eval import evaluate
 from features.statistical_features import STRONG_FEATURES
 from reasoning.knowledge_base import build_knowledge_base
 
-
+'''
+	Args:
+		model_name: name of the model to display.
+		model: module containing the training and prediction functions.
+		training: training games.
+		validation: validation games.
+		features: selected feature column names.
+	Returns:
+		None. Trains the model and prints its validation metrics.
+'''
 def evaluate_classifier(
 	model_name, 
 	model, 
@@ -38,7 +47,12 @@ def evaluate_classifier(
 		  f"Brier: {brier:.4f} | "
 		  f"Log loss: {loss:.4f}")
 
-
+'''
+	Args:
+		None
+	Returns:
+		None. Compares the three statistical classifiers with and without the fuzzy score.
+'''
 def main():
 	training, validation = prepare_data()
 	rules = build_knowledge_base()

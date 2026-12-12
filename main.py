@@ -11,15 +11,34 @@ DATA_DIR = BASE / "rebuilt"
 FEATURES = DATA_DIR / "pregame_features_rebuilt.csv"
 SUMMARY = DATA_DIR / "summary.json"
 
-
+'''
+	Args:
+		None
+	Returns:
+		None. Waits for Enter before returning to the menu.
+'''
 def pause():
 	input("\nPress Enter to return to the menu...")
 
+
+'''
+	Args:
+		text: heading to display.
+	Returns:
+		None. Prints the formatted heading.
+'''
 def heading(text):
 	print("\n" + "=" * 55)
 	print(f"  {text}")
 	print("=" * 55)
 
+
+'''
+	Args:
+		None
+	Returns:
+		games: list of pregame game records, or None if the dataset is missing.
+'''
 def load_games():
 	if not FEATURES.is_file():
 		print(f"\n Data not found")
@@ -31,6 +50,13 @@ def load_games():
 
 	return games
 
+
+'''
+	Args:
+		None
+	Returns:
+		None. Prints dataset sizes, date range and available audit information.
+'''
 def dataset_summary():
 	games = load_games()
 	if games is None:
@@ -72,6 +98,13 @@ def dataset_summary():
 		print(f"Official outcomes recovered: {recovered}")
 		print(f"Excluded games: {excluded}")
 
+
+'''
+	Args:
+		None
+	Returns:
+		None. Prints the ten most recent games with team names, winners and splits.
+'''
 def preview_games():
 	games = load_games()
 	if games is None:
@@ -100,7 +133,12 @@ def preview_games():
 		print(f"{date}\t{away}\t{home}\t{winner}\t{split}")
 
 
-
+'''
+	Args:
+		None
+	Returns:
+		None. Displays the main menu and runs the selected operation.
+'''
 def main():
 	while True:
 		print("1. View dataset summary")

@@ -75,7 +75,12 @@ def train_bayesian(training):
 		np.array(outcomes)
 	)
 
-
+'''
+	Args:
+		None
+	Returns:
+		None. Compares statistical and Bayesian reasoning predictions on validation games and prints the learned likelihoods.
+'''
 def main():
 	data = add_style_features(load_data())
 
