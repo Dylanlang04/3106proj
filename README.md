@@ -89,4 +89,4 @@ The MoneyPuck dataset is updated over time. Downloading a newer version may chan
 ## Data Sources
 
 - [MoneyPuck](https://moneypuck.com/data.htm) - Historical team game statistics.
-- [NHL API](https://api-web.nhle.com/) - Official final scores used to resolve games with equal MoneyPuck goal totals.
+- [NHL API](https://github.com/Zmalski/NHL-API-Reference#get-landing) - Official final scores used to resolve games with equal MoneyPuck goal totals.
